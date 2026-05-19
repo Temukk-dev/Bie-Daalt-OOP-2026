@@ -9,16 +9,19 @@ public class BankService {
     private Bank bank;
     private Validator validator;
     private FileManager fileManager;
+    private TransactionHistoryManager transactionHistoryManager;
     private boolean createdFilesOnStart;
 
     public BankService() {
         String basePath = System.getProperty("user.dir");
         String accountsPath = basePath + File.separator + "accounts.csv";
         String transactionsPath = basePath + File.separator + "transactions.csv";
+        String historyPath = basePath + File.separator + "transaction_history.txt";
 
         bank = new Bank("Оюутны банкны систем");
         validator = new Validator();
         fileManager = new FileManager(accountsPath, transactionsPath);
+        transactionHistoryManager = new TransactionHistoryManager(historyPath);
         createdFilesOnStart = fileManager.ensureFilesExist();
     }
 
@@ -244,6 +247,11 @@ public class BankService {
 
     // Энэ method нь өөрийн дансанд орлого хийнэ.
     public OperationResult depositToOwnAccount(Account account, double amount) {
+        return depositToOwnAccount(account, amount, "Дансандаа мөнгө хийлээ");
+    }
+
+    // Энэ method нь өөрийн дансанд орлого хийхдээ хэрэглэгчийн оруулсан гүйлгээний утгыг хадгална.
+    public OperationResult depositToOwnAccount(Account account, double amount, String description) {
         if (account == null) {
             return new OperationResult(false, "Данс олдсонгүй.");
         }
@@ -252,7 +260,8 @@ public class BankService {
             return new OperationResult(false, "Орлогын дүн буруу байна.");
         }
 
-        boolean result = account.deposit(amount, "Дансандаа мөнгө хийлээ", "");
+        String transactionDescription = normalizeDescription(description, "Дансандаа мөнгө хийлээ");
+        boolean result = account.deposit(amount, transactionDescription, "");
 
         if (!result) {
             return new OperationResult(false, "Орлого хийх боломжгүй байна.");
@@ -264,11 +273,17 @@ public class BankService {
             return new OperationResult(false, "Орлого хийгдсэн боловч файлд хадгалахад алдаа гарлаа.");
         }
 
+        transactionHistoryManager.appendHistory("ОРЛОГО", account, amount, transactionDescription, "");
         return new OperationResult(true, "Орлого амжилттай хийгдлээ.", account);
     }
 
     // Энэ method нь өөрийн данснаас зарлага хийнэ.
     public OperationResult withdrawFromOwnAccount(Account account, double amount) {
+        return withdrawFromOwnAccount(account, amount, "Данснаасаа мөнгө авлаа");
+    }
+
+    // Энэ method нь өөрийн данснаас зарлага хийхдээ хэрэглэгчийн оруулсан гүйлгээний утгыг хадгална.
+    public OperationResult withdrawFromOwnAccount(Account account, double amount, String description) {
         if (account == null) {
             return new OperationResult(false, "Данс олдсонгүй.");
         }
@@ -277,7 +292,8 @@ public class BankService {
             return new OperationResult(false, "Зарлагын дүн буруу байна.");
         }
 
-        boolean result = account.withdraw(amount, "Данснаасаа мөнгө авлаа", "");
+        String transactionDescription = normalizeDescription(description, "Данснаасаа мөнгө авлаа");
+        boolean result = account.withdraw(amount, transactionDescription, "");
 
         if (!result) {
             return new OperationResult(false, "Зарлага хийх боломжгүй байна.");
@@ -289,11 +305,18 @@ public class BankService {
             return new OperationResult(false, "Зарлага хийгдсэн боловч файлд хадгалахад алдаа гарлаа.");
         }
 
+        transactionHistoryManager.appendHistory("ЗАРЛАГА", account, amount, transactionDescription, "");
         return new OperationResult(true, "Зарлага амжилттай хийгдлээ.", account);
     }
 
     // Энэ method нь өөрийн данснаас өөр данс руу шилжүүлэг хийнэ.
     public OperationResult transferFromOwnAccount(Account fromAccount, String targetAccountId, double amount) {
+        return transferFromOwnAccount(fromAccount, targetAccountId, amount, "Шилжүүлэг хийлээ");
+    }
+
+    // Энэ method нь өөрийн данснаас өөр данс руу шилжүүлэхдээ хэрэглэгчийн оруулсан гүйлгээний утгыг хадгална.
+    public OperationResult transferFromOwnAccount(Account fromAccount, String targetAccountId, double amount,
+                                                  String description) {
         if (fromAccount == null) {
             return new OperationResult(false, "Нэвтэрсэн данс олдсонгүй.");
         }
@@ -317,13 +340,14 @@ public class BankService {
             return new OperationResult(false, "Өөрийн данс руу шилжүүлэг хийж болохгүй.");
         }
 
-        boolean withdrawResult = fromAccount.withdraw(amount, "Шилжүүлэг хийлээ", targetAccount.getAccountId());
+        String transactionDescription = normalizeDescription(description, "Шилжүүлэг хийлээ");
+        boolean withdrawResult = fromAccount.withdraw(amount, transactionDescription, targetAccount.getAccountId());
 
         if (!withdrawResult) {
             return new OperationResult(false, "Шилжүүлэг хийх үлдэгдэл хүрэлцэхгүй байна.");
         }
 
-        targetAccount.deposit(amount, "Шилжүүлэг хүлээн авлаа", fromAccount.getAccountId());
+        targetAccount.deposit(amount, "Шилжүүлэг хүлээн авлаа: " + transactionDescription, fromAccount.getAccountId());
 
         Transaction senderTransaction = fromAccount.getTransactions().get(fromAccount.getTransactions().size() - 1);
         Transaction receiverTransaction = targetAccount.getTransactions().get(targetAccount.getTransactions().size() - 1);
@@ -338,6 +362,8 @@ public class BankService {
             return new OperationResult(false, "Шилжүүлэг хийгдсэн боловч файлд хадгалахад алдаа гарлаа.");
         }
 
+        transactionHistoryManager.appendHistory("ШИЛЖҮҮЛЭГ", fromAccount, amount,
+                transactionDescription, targetAccount.getAccountId());
         return new OperationResult(true, "Шилжүүлэг амжилттай хийгдлээ.");
     }
 
@@ -387,6 +413,24 @@ public class BankService {
         return builder.toString();
     }
 
+    // Энэ method нь TXT файлд хадгалагдсан бүх гүйлгээний түүхийг уншина.
+    public String getTextHistory() {
+        return transactionHistoryManager.readAllHistory();
+    }
+
+    // Энэ method нь TXT файлд хадгалагдсан тухайн дансны гүйлгээний түүхийг уншина.
+    public String getOwnTextHistory(Account account) {
+        if (account == null) {
+            return "Данс олдсонгүй.";
+        }
+
+        return transactionHistoryManager.readAccountHistory(account.getAccountId());
+    }
+
+    public String getTextHistoryFilePath() {
+        return transactionHistoryManager.getHistoryFilePath();
+    }
+
     // Энэ method нь системийн хураангуй мэдээллийг буцаана.
     public String getSystemSummary() {
         return "Банкны нэр: " + bank.getBankName()
@@ -424,5 +468,13 @@ public class BankService {
         second.deposit(350000.0, "Цалингийн орлого", "");
         second.withdraw(50000.0, "ПОС төлбөр", "");
         third.deposit(820000.0, "Эхний орлого", "");
+    }
+
+    private String normalizeDescription(String description, String fallback) {
+        if (description == null || description.trim().equals("")) {
+            return fallback;
+        }
+
+        return description.trim();
     }
 }

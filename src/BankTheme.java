@@ -15,31 +15,47 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
 import java.awt.Insets;
+import java.text.DecimalFormat;
 
-// UI helper class: frame-үүд inheritance ашиглахгүйгээр энэ class-ийн static method-уудыг ашиглана.
+// UI helper class: бүх Swing дэлгэцийн өнгө, font, зайг нэг газраас удирдана.
 public final class BankTheme {
-    // Аппын үндсэн өнгөнүүдийг нэг газраас удирдаж байна.
-    public static final Color BACKGROUND = new Color(245, 248, 250);
+    public static final Color BACKGROUND = new Color(244, 242, 237);
     public static final Color SURFACE = Color.WHITE;
-    public static final Color PRIMARY = new Color(0, 121, 107);
-    public static final Color PRIMARY_DARK = new Color(0, 77, 64);
-    public static final Color ACCENT = new Color(37, 99, 235);
+    public static final Color SOFT_CARD = new Color(235, 232, 224);
+    public static final Color TEXT = new Color(17, 17, 17);
+    public static final Color MUTED = new Color(138, 138, 138);
+    public static final Color BORDER = new Color(226, 222, 214);
+    public static final Color ACCENT_RED = new Color(243, 39, 53);
+    public static final Color ACCENT_RED_DARK = new Color(205, 28, 40);
+    public static final Color BLACK_CARD = new Color(16, 16, 16);
+    public static final Color POSITIVE = new Color(19, 143, 91);
+    public static final Color WARNING = new Color(232, 154, 48);
+
+    public static final Color PRIMARY = ACCENT_RED;
+    public static final Color PRIMARY_DARK = ACCENT_RED_DARK;
+    public static final Color ACCENT = TEXT;
     public static final Color DANGER = new Color(211, 47, 47);
-    public static final Color TEXT = new Color(30, 41, 59);
-    public static final Color MUTED = new Color(100, 116, 139);
-    public static final Color BORDER = new Color(218, 226, 235);
 
-    private static final Font TITLE_FONT = new Font("Segoe UI", Font.BOLD, 22);
-    private static final Font BODY_FONT = new Font("Segoe UI", Font.PLAIN, 14);
-    private static final Font BUTTON_FONT = new Font("Segoe UI", Font.BOLD, 13);
+    public static final String FONT_FAMILY = "Segoe UI";
+    public static final Font TITLE_FONT = new Font(FONT_FAMILY, Font.BOLD, 26);
+    public static final Font BALANCE_FONT = new Font(FONT_FAMILY, Font.BOLD, 34);
+    public static final Font SECTION_FONT = new Font(FONT_FAMILY, Font.BOLD, 17);
+    public static final Font BODY_FONT = new Font(FONT_FAMILY, Font.PLAIN, 14);
+    public static final Font BODY_BOLD_FONT = new Font(FONT_FAMILY, Font.BOLD, 14);
+    public static final Font SMALL_FONT = new Font(FONT_FAMILY, Font.PLAIN, 12);
+    public static final Font CAPTION_FONT = new Font(FONT_FAMILY, Font.BOLD, 11);
+    public static final Font BUTTON_FONT = new Font(FONT_FAMILY, Font.BOLD, 13);
 
-    // Utility class тул object үүсгэх шаардлагагүй.
+    private static final DecimalFormat MONEY_FORMAT = new DecimalFormat("#,##0");
+    private static final DecimalFormat MONEY_DECIMAL_FORMAT = new DecimalFormat("#,##0.00");
+
     private BankTheme() {
     }
 
-    // Swing-ийн default component-үүдэд font/background тохируулна.
     public static void install() {
         UIManager.put("OptionPane.background", BACKGROUND);
+        UIManager.put("OptionPane.messageFont", BODY_FONT);
+        UIManager.put("OptionPane.buttonFont", BUTTON_FONT);
         UIManager.put("Panel.background", BACKGROUND);
         UIManager.put("Label.font", BODY_FONT);
         UIManager.put("Button.font", BUTTON_FONT);
@@ -50,31 +66,52 @@ public final class BankTheme {
         UIManager.put("Table.font", BODY_FONT);
     }
 
-    // JFrame бүрт theme суулгаж, үндсэн background тохируулна.
     public static void applyFrame(JFrame frame) {
         install();
         frame.getContentPane().setBackground(BACKGROUND);
     }
 
-    // Frame-ийн дээд гарчгийг банкны dashboard маягтай харагдуулна.
+    public static JLabel label(String text, Font font, Color color) {
+        JLabel label = new JLabel(text);
+        label.setFont(font);
+        label.setForeground(color);
+        return label;
+    }
+
+    public static String formatMoney(double amount) {
+        return MONEY_FORMAT.format(amount) + "₮";
+    }
+
+    public static String formatMoneyWithDecimal(double amount) {
+        return MONEY_DECIMAL_FORMAT.format(amount) + "₮";
+    }
+
+    public static String maskAccountId(String accountId) {
+        if (accountId == null || accountId.length() == 0) {
+            return "****0000";
+        }
+
+        int visibleCount = Math.min(4, accountId.length());
+        return "****" + accountId.substring(accountId.length() - visibleCount);
+    }
+
     public static void styleTitle(JLabel label) {
         label.setFont(TITLE_FONT);
-        label.setForeground(PRIMARY_DARK);
+        label.setForeground(TEXT);
         label.setBorder(BorderFactory.createEmptyBorder(18, 16, 12, 16));
     }
 
-    // Энгийн panel background.
     public static void stylePanel(JPanel panel) {
         panel.setBackground(BACKGROUND);
+        panel.setOpaque(true);
     }
 
-    // Form хэсгүүдэд цагаан гадаргуу, padding, border өгнө.
     public static void styleSurface(JPanel panel) {
         panel.setBackground(SURFACE);
         panel.setBorder(paddedBorder());
+        panel.setOpaque(true);
     }
 
-    // Бүх энгийн button-ийн суурь style.
     public static void styleButton(JButton button) {
         button.setFont(BUTTON_FONT);
         button.setForeground(TEXT);
@@ -83,43 +120,38 @@ public final class BankTheme {
         button.setBorder(compoundBorder());
     }
 
-    // Гол үйлдэл хийх button: нэвтрэх, нэмэх, орлого гэх мэт.
     public static void stylePrimaryButton(JButton button) {
         styleButton(button);
         button.setForeground(Color.WHITE);
         button.setBackground(PRIMARY);
     }
 
-    // Туслах чухал үйлдэл хийх button: хайх, шилжүүлэх гэх мэт.
     public static void styleAccentButton(JButton button) {
         styleButton(button);
         button.setForeground(Color.WHITE);
         button.setBackground(ACCENT);
     }
 
-    // Эрсдэлтэй үйлдэл хийх button: устгах гэх мэт.
     public static void styleDangerButton(JButton button) {
         styleButton(button);
         button.setForeground(Color.WHITE);
         button.setBackground(DANGER);
     }
 
-    // Олон button-д нэг дор энгийн style өгөх overloaded биш, varargs helper method.
     public static void styleButtons(JButton... buttons) {
         for (int i = 0; i < buttons.length; i++) {
             styleButton(buttons[i]);
         }
     }
 
-    // TextField/JPasswordField зэрэг input-уудын харагдах байдлыг нэг мөр болгоно.
     public static void styleTextField(JTextField field) {
         field.setFont(BODY_FONT);
         field.setForeground(TEXT);
         field.setBackground(SURFACE);
+        field.setCaretColor(TEXT);
         field.setBorder(compoundBorder());
     }
 
-    // ComboBox-ийн font, өнгө, border-ийг theme-тэй тааруулна.
     public static void styleComboBox(JComboBox<?> comboBox) {
         comboBox.setFont(BODY_FONT);
         comboBox.setForeground(TEXT);
@@ -127,38 +159,34 @@ public final class BankTheme {
         comboBox.setBorder(BorderFactory.createLineBorder(BORDER));
     }
 
-    // TextArea-г уншихад цэвэр, зайтай харагдуулна.
     public static void styleTextArea(JTextArea area) {
-        area.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        area.setFont(BODY_FONT);
         area.setForeground(TEXT);
         area.setBackground(SURFACE);
         area.setCaretColor(PRIMARY);
         area.setMargin(new Insets(12, 12, 12, 12));
     }
 
-    // Admin table-ийн мөр, сонголт, header-ийн өнгө.
     public static void styleTable(JTable table) {
         table.setFont(BODY_FONT);
         table.setForeground(TEXT);
         table.setBackground(SURFACE);
         table.setGridColor(BORDER);
-        table.setRowHeight(30);
-        table.setSelectionBackground(new Color(204, 251, 241));
-        table.setSelectionForeground(PRIMARY_DARK);
+        table.setRowHeight(32);
+        table.setSelectionBackground(new Color(255, 230, 230));
+        table.setSelectionForeground(TEXT);
 
         JTableHeader header = table.getTableHeader();
         header.setFont(BUTTON_FONT);
         header.setForeground(Color.WHITE);
-        header.setBackground(PRIMARY_DARK);
+        header.setBackground(TEXT);
     }
 
-    // ScrollPane border/background-ийг нэг style-д оруулна.
     public static void styleScrollPane(JScrollPane scrollPane) {
-        scrollPane.setBorder(BorderFactory.createLineBorder(BORDER));
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
         scrollPane.getViewport().setBackground(SURFACE);
     }
 
-    // Label-үүдийг muted өнгөтэй болгож form илүү цэвэр харагдуулна.
     public static void styleLabels(Component... components) {
         for (int i = 0; i < components.length; i++) {
             components[i].setFont(BODY_FONT);
@@ -166,7 +194,6 @@ public final class BankTheme {
         }
     }
 
-    // Panel-ийн гадна border ба дотор padding.
     private static Border paddedBorder() {
         return BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER),
@@ -174,7 +201,6 @@ public final class BankTheme {
         );
     }
 
-    // Button/input-ийн border ба дотор padding.
     private static Border compoundBorder() {
         return BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER),
